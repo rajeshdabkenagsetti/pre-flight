@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pre-Flight: a meeting check concept for Neat</title>
+<meta property="og:title" content="Pre-Flight: check your camera, mic and connection">
+<meta property="og:description" content="A concept for Neat by Rajesh Dabke.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17151f;--bg:#f5f5f5;--card:#fff;--violet:#5b45d6;--soft:#66636f;--line:#e8e7ec}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:max(20px,env(safe-area-inset-top)) 18px 28px;-webkit-font-smoothing:antialiased}
+main{max-width:430px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+header b{font-size:15px}
+h1{font-size:38px;line-height:1.08;font-weight:500;letter-spacing:-.04em}
+.lead{color:var(--soft);font-size:15px;margin:8px 0 20px}
+button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.primary{width:100%;background:var(--ink);border:0;color:#fff;padding:18px;font-size:16px}
+.stage{position:relative;aspect-ratio:4/5;max-height:54vh;width:100%;background:radial-gradient(circle at 50% 38%,#3b3555,#17151f 72%);border-radius:32px;overflow:hidden;color:#fff;box-shadow:0 24px 48px -24px #17151f80}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.guide{position:absolute;left:25%;right:25%;top:13%;height:55%;border:1.5px solid #ffffff80;border-radius:50%}
+.say{position:absolute;left:14px;right:14px;bottom:14px;background:#17151fb8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px;padding:14px 16px;text-align:center;font-size:14px;font-weight:700}
+.meter{height:4px;border-radius:9px;background:#ffffff2e;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#b5a6ff;transition:width .1s}
+ul{list-style:none;background:var(--card);border-radius:26px;padding:6px 20px;margin:14px 0}
+li{padding:16px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}
+li b{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+li p{font-size:13px;color:var(--soft);margin-top:2px}
+em{font-style:normal;font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bg);color:var(--soft)}
+.ok em{background:#e2f5ea;color:#146c43}.warn em{background:#fff0d6;color:#855000}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#done{display:none;text-align:center;border-radius:26px;padding:22px;margin-top:14px;background:var(--violet);color:#fff;font-size:14px}
+#done.show{display:block}#done.fix{background:#fff0d6;color:#6b4000}
+#done strong{display:block;font-size:24px;letter-spacing:-.02em;margin-bottom:4px}
+footer{font-size:11px;color:var(--soft);text-align:center;margin-top:18px}
+dialog{margin:auto;width:min(400px,92vw);max-height:90vh;border:0;border-radius:32px;padding:28px;color:var(--ink)}
+dialog::backdrop{background:#17151f99;backdrop-filter:blur(8px)}
+dialog h2{font-size:26px;font-weight:500;letter-spacing:-.03em;line-height:1.15;margin-bottom:10px}
+dialog h3{font-size:14px;margin:18px 0 4px}
+dialog p,dialog ol{font-size:14px;color:var(--soft)}dialog ol{padding-left:18px}
+dialog .primary{margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header><b>Pre-Flight</b><button id="about">How it works</button></header>
+<h1>Walk in ready.</h1>
+<p class="lead">A 10-second check so everyone can see and hear you.</p>
+<div class="stage">
+  <video id="cam" autoplay muted playsinline></video>
+  <div class="guide"></div>
+  <div class="say" aria-live="polite"><span id="say">Place your face in the oval</span><div class="meter"><i id="bar"></i></div></div>
+</div>
+<div id="done" role="status"><strong></strong><span></span></div>
+<ul>
+  <li id="c"><b>Camera <em>Waiting</em></b><p>Picture and lighting</p></li>
+  <li id="m"><b>Microphone <em>Waiting</em></b><p>Voice level and room noise</p></li>
+  <li id="n"><b>Connection <em>Waiting</em></b><p>Response time</p></li>
+</ul>
+<div class="opts">
+  <button id="spk">Test speaker</button>
+  <button id="share">Share this check</button>
+  <button id="noise" aria-pressed="false" disabled>Noise suppression</button>
+  <button id="low" aria-pressed="false" disabled>Lower video quality</button>
+  <button id="audio" aria-pressed="false" disabled>Audio only</button>
+</div>
+<button class="primary" id="go">Start check</button>
+<footer>Independent concept by Rajesh Dabke. Not affiliated with or endorsed by Neat.<br>Your video and audio are not recorded or uploaded.<br>The connection test contacts Google and Cloudflare.</footer>
+</main>
+
+<dialog id="intro">
+  <h2>Know you’re ready before the meeting starts</h2>
+  <p>Pre-Flight is a concept for Neat: a short check of your camera, microphone and connection, with advice in plain language.</p>
+  <h3>How to use it</h3>
+  <ol><li>Tap Start check and allow camera and microphone.</li><li>Stay quiet for 2 seconds while it listens to the room.</li><li>Then speak normally for 4 seconds.</li></ol>
+  <h3>What to expect</h3>
+  <p>A result for each item in about 10 seconds. It can brighten your preview, lower video quality and, where your browser allows, switch noise suppression.</p>
+  <p>This is a prototype. It does not join a meeting, and its connection test measures response time and download speed, not upload speed.</p>
+  <button class="primary" id="close">Got it</button>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+const video=$('cam'), say=t=>$('say').textContent=t;
+let stream, ac;
+function result(id,good,text){
+  const li=$(id); li.className=good?'ok':'warn';
+  li.querySelector('em').textContent=good?'Good':'Check this';
+  li.querySelector('p').textContent=text;
+}
+$('intro').showModal();
+$('about').onclick=()=>$('intro').showModal();
+$('close').onclick=()=>$('intro').close();
+
+function stop(){ if(stream) stream.getTracks().forEach(t=>t.stop()); if(ac) ac.close(); stream=ac=null; }
+addEventListener('pagehide',stop);
+
+$('go').onclick=async()=>{
+  const go=$('go');
+  if(!navigator.mediaDevices?.getUserMedia){ say('Open this link in Safari or Chrome, using an https address'); return; }
+  stop(); $('done').className=''; go.disabled=true; go.textContent='Checking…';
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    ac.resume();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true});
+    video.srcObject=stream; await video.play();
+    ['noise','low','audio'].forEach(i=>{$(i).disabled=false;$(i).setAttribute('aria-pressed','false')});
+    $('noise').setAttribute('aria-pressed',!!stream.getAudioTracks()[0].getSettings().noiseSuppression);
+
+    await wait(800);
+    const cv=document.createElement('canvas'); cv.width=64; cv.height=48;
+    const g=cv.getContext('2d'); g.drawImage(video,0,0,64,48);
+    const px=g.getImageData(0,0,64,48).data; let lum=0;
+    for(let i=0;i<px.length;i+=4) lum+=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];
+    lum/=px.length/4;
+    let mid=0;
+    for(let y=8;y<32;y++) for(let x=22;x<42;x++){const i=(y*64+x)*4; mid+=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];}
+    mid/=480;
+    const backlit=lum-mid>35;
+    video.style.filter=lum<80?'brightness(1.3)':'';
+    result('c',!backlit&&lum>=80&&lum<=200, backlit?'The light is behind you. Turn to face the window or lamp.':lum<80?'Your picture is dark. Face a window or lamp. Only this preview is brightened.':lum>200?'Your picture is very bright. Move away from direct light.':'Lighting looks fine. Check that your face is in the oval.');
+
+    const an=ac.createAnalyser(); an.fftSize=2048;
+    ac.createMediaStreamSource(stream).connect(an);
+    const buf=new Float32Array(an.fftSize);
+    let peak=0;
+    const listen=async n=>{
+      const out=[];
+      for(let i=0;i<n;i++){
+        an.getFloatTimeDomainData(buf);
+        for(const v of buf) peak=Math.max(peak,Math.abs(v));
+        const db=20*Math.log10(Math.sqrt(buf.reduce((s,v)=>s+v*v,0)/buf.length)+1e-8);
+        out.push(db); $('bar').style.width=Math.max(0,Math.min(100,(db+70)*2))+'%';
+        await wait(100);
+      }
+      return out.sort((a,b)=>a-b);
+    };
+    say('Stay quiet…'); const room=(await listen(20))[10];
+    say('Now speak: “Hello, can you hear me?”'); const voice=(await listen(40))[35];
+    $('bar').style.width='0';
+    if(voice-room<6&&voice<-40) result('m',false,'We did not hear you speak. Check the microphone, then try again.');
+    else if(peak>=.99) result('m',false,'Your sound is distorting. Move back from the microphone.');
+    else if(voice<-40) result('m',false,'Your voice is very quiet. Move closer or pick another microphone.');
+    else if(room>-45||voice-room<12) result('m',false,'There is a lot of background noise. Try a quieter spot or earphones.');
+    else result('m',true,'Your voice comes through well above the room noise.');
+
+    say('Testing connection…');
+    const ping=async(url,opt)=>{
+      const times=[];
+      for(let i=0;i<5;i++){
+        const c=new AbortController(), timer=setTimeout(()=>c.abort(),4000), t=performance.now();
+        try{ await fetch(url+'?t='+Date.now()+i,{...opt,cache:'no-store',signal:c.signal}); times.push(performance.now()-t); }catch{}
+        clearTimeout(timer);
+      }
+      return times.length?Math.round(times.sort((x,y)=>x-y)[times.length>>1]):null;
+    };
+    let ms=await ping('https://www.gstatic.com/generate_204',{mode:'no-cors'});
+    if(ms===null&&location.protocol.startsWith('http')) ms=await ping(location.pathname,{});
+    if(!navigator.onLine) result('n',false,'You appear to be offline. Reconnect and check again.');
+    else if(ms===null){
+      $('n').className=''; $('n').querySelector('em').textContent='Not tested';
+      $('n').querySelector('p').textContent='This viewer or network blocked the test. Try the link in Safari or Chrome.';
+    } else result('n',ms<=300, ms<=300?`Responding in ${ms} ms.`:`Slow response (${ms} ms). Try lower video quality or audio only.`);
+
+    let mbps=null;
+    if(ms!==null){
+      const c=new AbortController(), timer=setTimeout(()=>c.abort(),8000);
+      try{
+        const t=performance.now();
+        const r=await fetch('https://speed.cloudflare.com/__down?bytes=1000000',{cache:'no-store',signal:c.signal});
+        if(r.ok){ await r.arrayBuffer(); mbps=8/((performance.now()-t)/1000); }
+      }catch{}
+      clearTimeout(timer);
+      const good=ms<=300&&(mbps===null||mbps>=1.5);
+      result('n',good,`Response ${ms} ms. ${mbps===null?'Download speed not measured.':`Download about ${mbps.toFixed(1)} Mbps.`}${good?'':' Try audio only or move closer to your router.'}`);
+    }
+
+    const issues=document.querySelectorAll('li.warn').length;
+    const [head,sub]=issues?['Almost there! 💪',`Fix ${issues} thing${issues>1?'s':''} below, then check again.`]
+      :ms===null?['Looking and sounding good! ✨','Camera and mic passed. Connection was not tested.']
+      :['You’re all set! 🎉','Camera, mic and connection passed. Go have a great meeting.'];
+    const done=$('done');
+    done.querySelector('strong').textContent=head; done.querySelector('span').textContent=sub;
+    done.className=issues?'show fix':'show';
+    say(head);
+    done.scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){
+    stop();
+    say(e.name==='NotAllowedError'?'Allow camera and microphone in your browser settings, then retry':'Could not start. Close other apps using the camera, then retry');
+  }
+  go.disabled=false; go.textContent='Check again';
+};
+
+$('spk').onclick=()=>{
+  const a=new (window.AudioContext||window.webkitAudioContext)(); a.resume();
+  [523,659,784].forEach((f,i)=>{
+    const o=a.createOscillator(), g=a.createGain(), t=a.currentTime+i*.22;
+    o.frequency.value=f; g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.001,t+.4);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+.42);
+  });
+  setTimeout(()=>a.close(),1500);
+  say('Heard three notes? If not, raise the volume or check silent mode');
+};
+$('share').onclick=async()=>{
+  const url=location.href.split(/[?#]/)[0];
+  try{
+    if(navigator.share) await navigator.share({title:'Pre-Flight meeting check',url});
+    else { await navigator.clipboard.writeText(url); say('Link copied'); }
+  }catch{}
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&stream&&!$('go').disabled){
+    stop(); video.srcObject=null;
+    ['noise','low','audio'].forEach(i=>$(i).disabled=true);
+    say('Camera turned off. Tap Check again to restart');
+  }
+});
+$('noise').onclick=async e=>{
+  const b=e.currentTarget, t=stream?.getAudioTracks()[0]; if(!t) return;
+  const want=b.getAttribute('aria-pressed')!=='true';
+  try{ await t.applyConstraints({noiseSuppression:want}); }catch{}
+  if(t.getSettings().noiseSuppression===want) b.setAttribute('aria-pressed',want);
+  else say('This browser does not let a page change noise suppression');
+};
+$('low').onclick=async e=>{
+  const b=e.currentTarget, t=stream?.getVideoTracks()[0]; if(!t) return;
+  const want=b.getAttribute('aria-pressed')!=='true';
+  try{ await t.applyConstraints(want?{width:{ideal:320},frameRate:{ideal:15}}:{width:{ideal:1280},frameRate:{ideal:30}}); b.setAttribute('aria-pressed',want); }
+  catch{ say('This camera cannot change quality'); }
+};
+$('audio').onclick=e=>{
+  const b=e.currentTarget, t=stream?.getVideoTracks()[0]; if(!t) return;
+  const want=b.getAttribute('aria-pressed')!=='true';
+  t.enabled=!want; b.setAttribute('aria-pressed',want);
+  say(want?'Camera paused, microphone on':'Camera on');
+};
+</script>
+</body>
+</html>
